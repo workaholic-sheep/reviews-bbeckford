@@ -112,6 +112,13 @@
                     </small>
                 </div>
 
+                <!-- Spam trap: hidden from people, often filled by bots -->
+                <div class="hp-field" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" id="website" name="website"
+                           tabindex="-1" autocomplete="off">
+                </div>
+
                 <button type="submit" id="submitButton" disabled>
                     Submit Review
                 </button>
@@ -140,6 +147,7 @@
         <p>&copy; <span id="currentYear"></span> B. Beckford Law Firm. All rights reserved.</p>
     </footer>
 
+    <script src="js/config.js"></script>
     <script src="js/script.js"></script>
 </body>
 </html>

@@ -115,8 +115,61 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 7. Form Submission
 
-    reviewForm.addEventListener("submit", function (event) {
+    const config = window.REVIEWS_CONFIG || {};
+    const submitButtonLabel = submitButton.textContent.trim();
+    let isSubmitting = false;
+
+    function showError(message) {
+        errorText.textContent = message;
+        errorMessage.hidden = false;
+        errorMessage.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function setSubmitting(submitting) {
+        isSubmitting = submitting;
+        submitButton.textContent = submitting
+            ? "Submitting..."
+            : submitButtonLabel;
+        reviewForm.setAttribute("aria-busy", submitting ? "true" : "false");
+
+        if (submitting) {
+            submitButton.disabled = true;
+        } else {
+            validateForm();
+        }
+    }
+
+    // Sends the review to the Google Apps Script web app, which saves it
+    // as a new row in the Google Sheet. "text/plain" avoids a CORS
+    // preflight request, which Apps Script does not support.
+    async function sendReview(reviewData) {
+        const response = await fetch(config.APPS_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(reviewData)
+        });
+
+        if (!response.ok) {
+            throw new Error("Server responded with status " + response.status);
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+            const error = new Error(result.error || "Submission failed.");
+            error.userMessage = result.error;
+            throw error;
+        }
+
+        return result;
+    }
+
+    reviewForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+
+        if (isSubmitting) {
+            return;
+        }
 
         errorMessage.hidden = true;
         successMessage.hidden = true;
@@ -126,9 +179,15 @@ document.addEventListener("DOMContentLoaded", function () {
         validateForm();
 
         if (submitButton.disabled) {
-            errorText.textContent =
-                "Please complete all required fields.";
-            errorMessage.hidden = false;
+            showError("Please complete all required fields.");
+            return;
+        }
+
+        if (!config.APPS_SCRIPT_URL) {
+            showError(
+                "Review submissions are not configured yet. Please try again later."
+            );
+            console.error("Set APPS_SCRIPT_URL in js/config.js.");
             return;
         }
 
@@ -136,16 +195,28 @@ document.addEventListener("DOMContentLoaded", function () {
             clientName: clientName.value.trim(),
             rating: selectedRating,
             feedback: feedback.value.trim(),
-            marketingConsent: getMarketingConsent()
+            marketingConsent: getMarketingConsent(),
+            website: document.getElementById("website").value
         };
 
-        // Frontend prototype only:
-        // No database connection has been configured yet.
+        setSubmitting(true);
 
-        console.log("Review form data:", reviewData);
+        try {
+            await sendReview(reviewData);
+        } catch (error) {
+            console.error("Review submission failed:", error);
+            setSubmitting(false);
+            showError(
+                error.userMessage ||
+                "We couldn't submit your review. Please check your connection and try again."
+            );
+            return;
+        }
+
+        setSubmitting(false);
 
         successMessage.querySelector("p").textContent =
-            "This is a demonstration only. Your review has not been saved or sent. Database integration is not configured yet.";
+            "Your review has been received and will be reviewed before publication.";
 
         successMessage.hidden = false;
 

@@ -293,6 +293,16 @@ textarea::placeholder {
     margin-top: 15px;
 }
 
+/* Spam trap field (kept off-screen) */
+
+.hp-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 /* 10. Confirmation and Error Messages */
 
 .success-message,
