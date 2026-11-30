@@ -92,11 +92,11 @@ app.use('/api', (_request, response) => {
 app.use(express.static(resolve(root, 'public'), { maxAge: production ? '1h' : 0 }));
 
 app.use((error, _request, response, _next) => {
-  // Setup problems are logged in full for the site owner; visitors get a plain message.
-  console.error(error instanceof SheetSetupError ? `Google Sheets setup: ${error.message}` : error);
   if (error?.type === 'entity.parse.failed' || error?.type === 'entity.too.large') {
     return response.status(400).json({ success: false, error: 'The review could not be read. Please try again.' });
   }
+  // Setup problems are logged in full for the site owner; visitors get a plain message.
+  console.error(error instanceof SheetSetupError ? `Google Sheets setup: ${error.message}` : error);
   return response.status(500).json({ success: false, error: SAVE_FAILED });
 });
 
