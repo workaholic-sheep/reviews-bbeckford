@@ -63,9 +63,11 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-## Approving reviews
+## Review status
 
-New reviews arrive with Status **Pending**. Use the dropdown to set **Approved** or **Rejected**. Only use a review in marketing when its Marketing Consent is **Yes**.
+New reviews arrive with Status **Pending**. Once a review has been posted, set Status to **Uploaded** from the dropdown. Only upload a review when its Marketing Consent is **Yes**.
+
+The dropdown options come from `STATUSES` in `server/reviews-sheet.js` and are reapplied to the Status column each time the server starts.
 
 ## Security
 

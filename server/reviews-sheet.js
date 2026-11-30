@@ -16,7 +16,7 @@ export const HEADERS = [
   'Status',
 ];
 
-const STATUSES = ['Pending', 'Approved', 'Rejected'];
+export const STATUSES = ['Pending', 'Uploaded'];
 
 export class SheetSetupError extends Error {}
 
@@ -122,7 +122,29 @@ export function createReviewSheet({
       headers.push(...missing);
     }
 
+    if (statusRuleFor !== tab.sheetId) {
+      await applyStatusDropdown(tab, headers.findIndex((header) => normalize(header) === normalize('Status')));
+      statusRuleFor = tab.sheetId;
+    }
+
     return { title: tab.title, headers };
+  }
+
+  // Sets the Status dropdown once per server start, replacing any older list
+  // of options, so changing STATUSES updates sheets that already exist.
+  let statusRuleFor = null;
+  async function applyStatusDropdown(tab, column) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [{
+          setDataValidation: {
+            range: { sheetId: tab.sheetId, startRowIndex: 1, startColumnIndex: column, endColumnIndex: column + 1 },
+            rule: { condition: { type: 'ONE_OF_LIST', values: STATUSES.map((value) => ({ userEnteredValue: value })) }, showCustomUi: true, strict: true },
+          },
+        }],
+      },
+    });
   }
 
   async function formatNewHeaders(tab, start, added) {
@@ -136,17 +158,6 @@ export function createReviewSheet({
       },
       { updateSheetProperties: { properties: { sheetId: tab.sheetId, gridProperties: { frozenRowCount: 1 } }, fields: 'gridProperties.frozenRowCount' } },
     ];
-    const statusIndex = added.indexOf('Status');
-    if (statusIndex !== -1) {
-      const column = start - 1 + statusIndex;
-      // Dropdown so staff can approve or reject each review.
-      requests.push({
-        setDataValidation: {
-          range: { sheetId: tab.sheetId, startRowIndex: 1, startColumnIndex: column, endColumnIndex: column + 1 },
-          rule: { condition: { type: 'ONE_OF_LIST', values: STATUSES.map((value) => ({ userEnteredValue: value })) }, showCustomUi: true, strict: true },
-        },
-      });
-    }
     await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests } });
   }
 
