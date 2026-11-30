@@ -10,6 +10,8 @@ ReviewBBeckford/
 │   ├── index.html
 │   ├── css/style.css
 │   └── js/script.js     # Posts reviews to /api/reviews
+├── server.js            # Entry file for Hostinger (same as index.js)
+├── index.js             # Entry file (package.json "main" / npm start)
 ├── server/
 │   ├── index.js         # Express server: serves public/ and the API
 │   └── reviews-sheet.js # Writes rows to Google Sheets
@@ -40,7 +42,7 @@ Hostinger runs Node.js apps on Business and Cloud plans.
 1. In hPanel, go to **Websites → Add website → Node.js Apps**, and pick **Import Git repository** (this GitHub repo). Alternatively upload the files as a ZIP, without `node_modules` and `.env`.
 2. Build settings:
    - Node version: **20** or newer
-   - Entry file: `index.js`
+   - Entry file: `server.js` (Hostinger's default; `index.js` also works)
    - Start command: `npm start` (install: `npm install`)
 3. Under **Environment variables**, add the variables from the table above.
 4. Deploy, then attach the domain `reviews.bbeckfordlawfirm.com`. If the subdomain is currently a static site in `public_html`, remove or replace it so the Node.js app serves the domain.
