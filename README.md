@@ -40,7 +40,7 @@ Hostinger runs Node.js apps on Business and Cloud plans.
 1. In hPanel, go to **Websites → Add website → Node.js Apps**, and pick **Import Git repository** (this GitHub repo). Alternatively upload the files as a ZIP, without `node_modules` and `.env`.
 2. Build settings:
    - Node version: **20** or newer
-   - Entry file: `server/index.js`
+   - Entry file: `index.js`
    - Start command: `npm start` (install: `npm install`)
 3. Under **Environment variables**, add the variables from the table above.
 4. Deploy, then attach the domain `reviews.bbeckfordlawfirm.com`. If the subdomain is currently a static site in `public_html`, remove or replace it so the Node.js app serves the domain.
