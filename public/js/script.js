@@ -211,8 +211,7 @@ document.addEventListener("DOMContentLoaded", function () {
             clientName: clientName.value.trim(),
             rating: selectedRating,
             feedback: feedback.value.trim(),
-            marketingConsent: getMarketingConsent(),
-            website: document.getElementById("website").value
+            marketingConsent: getMarketingConsent()
         };
 
         setSubmitting(true);

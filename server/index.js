@@ -1,5 +1,7 @@
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SheetSetupError, createReviewSheet, missingSettings, spreadsheetIdFrom } from './reviews-sheet.js';
@@ -60,9 +62,6 @@ app.get('/api/health', (_request, response) => {
 });
 
 app.post('/api/reviews', submitLimiter, async (request, response, next) => {
-  // Honeypot: real visitors never fill this hidden field.
-  if (request.body?.website) return response.json({ success: true });
-
   let review;
   try {
     review = reviewInput(request.body);
@@ -88,9 +87,24 @@ app.use('/api', (_request, response) => {
   response.status(404).json({ success: false, error: 'Not found.' });
 });
 
-// Browsers revalidate every time (cheap 304s via ETag), so the page and its
-// script always match after a deploy.
-app.use(express.static(resolve(root, 'public'), { maxAge: 0 }));
+// Hostinger's CDN tells browsers to keep CSS and JS for 7 days. Stamping their
+// links with a hash of their contents makes every deploy load fresh copies.
+const publicDir = resolve(root, 'public');
+const pageHtml = versionedPage();
+
+function versionedPage() {
+  const html = readFileSync(resolve(publicDir, 'index.html'), 'utf8');
+  return html.replace(/(href|src)="((?:css|js)\/[^"?]+)"/g, (_match, attribute, path) => {
+    const hash = createHash('sha256').update(readFileSync(resolve(publicDir, path))).digest('hex').slice(0, 10);
+    return `${attribute}="${path}?v=${hash}"`;
+  });
+}
+
+app.get(['/', '/index.html'], (_request, response) => {
+  response.set('Cache-Control', 'no-cache').type('html').send(pageHtml);
+});
+
+app.use(express.static(publicDir, { maxAge: 0, index: false }));
 
 app.use((error, _request, response, _next) => {
   if (error?.type === 'entity.parse.failed' || error?.type === 'entity.too.large') {

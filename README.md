@@ -71,5 +71,6 @@ New reviews arrive with Status **Pending**. Use the dropdown to set **Approved**
 
 - `.env` is ignored by Git. Never commit the service-account key.
 - Values are written to the sheet as plain text, never as formulas.
-- Submissions are validated on the server, rate-limited to 5 per 15 minutes per visitor, and filtered by a hidden spam-trap field.
+- Submissions are validated on the server and rate-limited to 5 per 15 minutes per visitor.
+- CSS and JS links get a `?v=<hash>` stamp at startup, so Hostinger's 7-day CDN cache never serves stale files after a deploy.
 - Keep the spreadsheet shared only with firm staff and the service account. It contains client names and feedback.
