@@ -6,7 +6,6 @@ import { SheetSetupError, createReviewSheet, missingSettings, spreadsheetIdFrom 
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT || 3000);
-const production = process.env.NODE_ENV === 'production';
 
 const missing = missingSettings(process.env);
 const sheetName = process.env.GOOGLE_SHEET_NAME || 'Reviews';
@@ -89,7 +88,9 @@ app.use('/api', (_request, response) => {
   response.status(404).json({ success: false, error: 'Not found.' });
 });
 
-app.use(express.static(resolve(root, 'public'), { maxAge: production ? '1h' : 0 }));
+// Browsers revalidate every time (cheap 304s via ETag), so the page and its
+// script always match after a deploy.
+app.use(express.static(resolve(root, 'public'), { maxAge: 0 }));
 
 app.use((error, _request, response, _next) => {
   if (error?.type === 'entity.parse.failed' || error?.type === 'entity.too.large') {

@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const successMessage = document.getElementById("successMessage");
     const errorMessage = document.getElementById("errorMessage");
     const errorText = document.getElementById("errorText");
+    const formHint = document.getElementById("formHint");
     const currentYear = document.getElementById("currentYear");
 
     // 2. Set Current Year
@@ -109,6 +110,33 @@ document.addEventListener("DOMContentLoaded", function () {
             feedbackValid &&
             consentValid
         );
+
+        // Tell the visitor what is still missing, so a disabled
+        // button never leaves them guessing.
+        const missing = [];
+        if (!nameValid) missing.push("your name");
+        if (!ratingValid) missing.push("a star rating");
+        if (!feedbackValid) {
+            const remaining = 10 - feedback.value.trim().length;
+            missing.push(
+                remaining > 0
+                    ? "feedback (" + remaining + " more character" +
+                      (remaining === 1 ? "" : "s") + ")"
+                    : "feedback"
+            );
+        }
+        if (!consentValid) missing.push("a Yes or No answer for marketing permission");
+
+        if (formHint) {
+            formHint.textContent = missing.length
+                ? "To submit, please add " + listText(missing) + "."
+                : "";
+        }
+    }
+
+    function listText(items) {
+        if (items.length === 1) return items[0];
+        return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
     }
 
     clientName.addEventListener("input", validateForm);

@@ -119,9 +119,12 @@
                            tabindex="-1" autocomplete="off">
                 </div>
 
-                <button type="submit" id="submitButton" disabled>
+                <button type="submit" id="submitButton" disabled
+                        aria-describedby="formHint">
                     Submit Review
                 </button>
+
+                <p id="formHint" class="form-hint" aria-live="polite"></p>
 
                 <p class="privacy-note">
                     Your review will be subject to review before publication.
