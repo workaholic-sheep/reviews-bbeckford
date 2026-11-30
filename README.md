@@ -1,90 +1,73 @@
 # B. Beckford Law Firm – Reviews Website
 
-A simple, responsive client review submission website for B. Beckford Law Firm.
+A client review form. Reviews are saved as new rows in a Google Sheet by a small Node.js (Express) server, set up the same way as the Case Management Tool: a Google service account plus environment variables.
 
-## Project Overview
-
-This website allows clients to share their experience with the firm by submitting a rating and written feedback.
-
-Submitted reviews are saved to a Google Sheet through a Google Apps Script web app.
-
-## Technologies Used
-
-- HTML5
-- CSS3
-- JavaScript
-- GitHub Pages (Hosting)
-- Google Apps Script (Backend)
-- Google Sheets (Database)
-
-## Project Structure
+## Project structure
 
 ```text
-bbeckford-reviews/
-├── index.html
-├── css/
-│   └── style.css
-├── js/
-│   ├── config.js      # Apps Script web app URL goes here
-│   └── script.js
-├── apps-script/
-│   └── Code.gs        # Paste into the spreadsheet's Apps Script editor
-└── README.md
+ReviewBBeckford/
+├── public/              # The page visitors see
+│   ├── index.html
+│   ├── css/style.css
+│   └── js/script.js     # Posts reviews to /api/reviews
+├── server/
+│   ├── index.js         # Express server: serves public/ and the API
+│   └── reviews-sheet.js # Writes rows to Google Sheets
+├── .env.example         # Environment variables to set
+└── package.json
 ```
 
-## Current Features
+## Environment variables
 
-- Client name input
-- Interactive five-star rating
-- Written feedback form
-- Character counter
-- Required Yes/No marketing permission
-- Form validation
-- Responsive layout
-- Saves reviews to Google Sheets with a "Pending" status for approval
-- Server-side validation and spam protection
+| Variable | Required | Value |
+| --- | --- | --- |
+| `GOOGLE_SHEET_ID` | Yes | ID of the spreadsheet (the part between `/d/` and `/edit`). The full URL also works. |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Yes | Service-account email. The one the Case Management Tool uses works. |
+| `GOOGLE_PRIVATE_KEY` | Yes | `private_key` from the service-account JSON, including the BEGIN/END lines. |
+| `GOOGLE_SHEET_NAME` | No | Tab name. Default `Reviews`. |
+| `TIME_ZONE` | No | Time zone for "Submitted At". Default `America/Chicago`. |
 
-## Google Sheets Setup
+Share the spreadsheet with the service-account email as **Editor**.
 
-1. Open your Google Spreadsheet and go to **Extensions > Apps Script**.
-2. Delete any code in `Code.gs`, then paste in the contents of [`apps-script/Code.gs`](apps-script/Code.gs). Save.
-3. In the function dropdown, select **`setup`** and click **Run**. Approve the permission prompt.
-   This creates a **Reviews** tab with these headers:
-   `Submitted At | Review ID | Client Name | Rating | Feedback | Marketing Consent | Status`
-4. Click **Deploy > New deployment**, choose type **Web app**, and set:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-5. Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
-6. Paste that URL into `js/config.js`:
-   ```js
-   window.REVIEWS_CONFIG = {
-       APPS_SCRIPT_URL: "https://script.google.com/macros/s/XXXX/exec"
-   };
-   ```
-7. Commit and push. Submit a test review and check that a new row appears in the sheet.
+The **Reviews** tab and its headers are created automatically:
+`Submitted At | Review ID | Client Name | Rating | Feedback | Marketing Consent | Status`.
+If staff add or move columns, each value still goes under its matching header.
 
-**After changing `Code.gs`**, go to **Deploy > Manage deployments > Edit > Version: New version** so the same URL picks up the change.
+## Deploy on Hostinger
 
-### Approving reviews
+Hostinger runs Node.js apps on Business and Cloud plans.
 
-New reviews arrive with Status **Pending**. Use the dropdown to change Status to **Approved** or **Rejected**. Only use a review in marketing when its Marketing Consent is **Yes**.
+1. In hPanel, go to **Websites → Add website → Node.js Apps**, and pick **Import Git repository** (this GitHub repo). Alternatively upload the files as a ZIP, without `node_modules` and `.env`.
+2. Build settings:
+   - Node version: **20** or newer
+   - Entry file: `server/index.js`
+   - Start command: `npm start` (install: `npm install`)
+3. Under **Environment variables**, add the variables from the table above.
+4. Deploy, then attach the domain `reviews.bbeckfordlawfirm.com`. If the subdomain is currently a static site in `public_html`, remove or replace it so the Node.js app serves the domain.
+5. Open `https://reviews.bbeckfordlawfirm.com/api/health`. It should show `"sheetConfigured": true`. Check the app's logs for `Google Sheets connection OK`.
+6. Submit a test review and check the new row in the sheet.
 
-## Development Status
+After changing environment variables, redeploy or restart the app.
 
-**Phase 2: Google Sheets Integration**
+## Local development
 
-- [x] HTML structure
-- [x] CSS styling
-- [x] JavaScript interactions
-- [x] Google Sheets integration
-- [x] Google Apps Script backend
-- [x] Review approval process (Status column)
-- [ ] Production deployment
+Requires Node.js 20.6 or newer.
 
-## Important Notice
+```sh
+npm install
+copy .env.example .env   # then fill in the values
+npm run dev
+```
 
-Reviews are stored in Google Sheets. Keep the spreadsheet's sharing limited to firm staff, since it contains client names and feedback.
+Open `http://localhost:3000`.
 
-## Developer
+## Approving reviews
 
-B. Beckford Law Firm – Reviews Website
+New reviews arrive with Status **Pending**. Use the dropdown to set **Approved** or **Rejected**. Only use a review in marketing when its Marketing Consent is **Yes**.
+
+## Security
+
+- `.env` is ignored by Git. Never commit the service-account key.
+- Values are written to the sheet as plain text, never as formulas.
+- Submissions are validated on the server, rate-limited to 5 per 15 minutes per visitor, and filtered by a hidden spam-trap field.
+- Keep the spreadsheet shared only with firm staff and the service account. It contains client names and feedback.

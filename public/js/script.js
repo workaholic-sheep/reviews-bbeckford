@@ -115,7 +115,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 7. Form Submission
 
-    const config = window.REVIEWS_CONFIG || {};
     const submitButtonLabel = submitButton.textContent.trim();
     let isSubmitting = false;
 
@@ -139,23 +138,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Sends the review to the Google Apps Script web app, which saves it
-    // as a new row in the Google Sheet. "text/plain" avoids a CORS
-    // preflight request, which Apps Script does not support.
+    // Sends the review to this site's server (server/index.js), which
+    // saves it as a new row in the Google Sheet.
     async function sendReview(reviewData) {
-        const response = await fetch(config.APPS_SCRIPT_URL, {
+        const response = await fetch("/api/reviews", {
             method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(reviewData)
         });
 
-        if (!response.ok) {
-            throw new Error("Server responded with status " + response.status);
-        }
+        const result = await response.json().catch(function () {
+            return { success: false };
+        });
 
-        const result = await response.json();
-
-        if (!result.success) {
+        if (!response.ok || !result.success) {
             const error = new Error(result.error || "Submission failed.");
             error.userMessage = result.error;
             throw error;
@@ -180,14 +176,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (submitButton.disabled) {
             showError("Please complete all required fields.");
-            return;
-        }
-
-        if (!config.APPS_SCRIPT_URL) {
-            showError(
-                "Review submissions are not configured yet. Please try again later."
-            );
-            console.error("Set APPS_SCRIPT_URL in js/config.js.");
             return;
         }
 
